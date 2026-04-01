@@ -1,0 +1,44 @@
+name: gratitude_garden
+description: A gentle gratitude app where a flower or tree grows with daily care.
+publish_to: "none"
+
+version: 0.1.0+1
+
+environment:
+  sdk: ^3.5.0
+
+dependencies:
+  flutter:
+    sdk: flutter
+  cupertino_icons: ^1.0.8
+  flutter_local_notifications: ^21.0.0
+  flutter_timezone: ^5.0.1
+  google_fonts: ^6.2.1
+  shared_preferences: ^2.5.5
+  timezone: ^0.11.0
+
+dev_dependencies:
+  flutter_test:
+    sdk: flutter
+  flutter_lints: ^5.0.0
+  flutter_launcher_icons: ^0.14.4
+  flutter_native_splash: ^2.4.6
+
+flutter:
+  uses-material-design: true
+
+flutter_launcher_icons:
+  android: true
+  ios: true
+  image_path: assets/branding/three_seeds_mark.png
+  remove_alpha_ios: true
+  background_color: "#FFFCF7"
+  adaptive_icon_background: "#FFFCF7"
+  adaptive_icon_foreground: assets/branding/three_seeds_mark.png
+
+flutter_native_splash:
+  color: "#FFFCF7"
+  image: assets/branding/three_seeds_splash.png
+  android_12:
+    color: "#FFFCF7"
+    image: assets/branding/three_seeds_android12.png
