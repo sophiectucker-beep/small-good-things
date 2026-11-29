@@ -1,7 +1,11 @@
 import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
 
+import '../models/garden_state.dart';
 import '../models/journal_entry.dart';
+import '../models/life_type.dart';
+import '../models/world_type.dart';
+import 'world_scene_screen.dart';
 import '../theme/app_tokens.dart';
 
 enum _JournalViewMode {
@@ -12,12 +16,16 @@ enum _JournalViewMode {
 class JournalScreen extends StatefulWidget {
   const JournalScreen({
     super.key,
-    required this.entries,
+    required this.gardenState,
     required this.currentDateTime,
+    required this.onFocusLife,
+    required this.onUnlockWorld,
   });
 
-  final List<JournalEntry> entries;
+  final GardenState gardenState;
   final DateTime currentDateTime;
+  final ValueChanged<String> onFocusLife;
+  final VoidCallback onUnlockWorld;
 
   @override
   State<JournalScreen> createState() => _JournalScreenState();
@@ -29,7 +37,18 @@ class _JournalScreenState extends State<JournalScreen> {
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
-    final groupedEntries = _groupEntriesByDay(widget.entries);
+    final activeLife = widget.gardenState.activeLife;
+    final entries = activeLife == null
+        ? widget.gardenState.journalEntries
+        : widget.gardenState.entriesForLife(activeLife.id);
+    final groupedEntries = _groupEntriesByDay(entries);
+    final world = widget.gardenState.selectedWorld ?? WorldType.land;
+    final activeLifeLabel = widget.gardenState.selectedLifeLabel;
+    final activeLifeLower = widget.gardenState.selectedLifeLabelLower;
+    final gardenLives = widget.gardenState.gardenLives;
+    final isCollectionComplete =
+        widget.gardenState.currentWorldCollectionComplete;
+    final canUnlockWorld = widget.gardenState.canUnlockWorld;
 
     return Container(
       decoration: const BoxDecoration(
@@ -50,7 +69,7 @@ class _JournalScreenState extends State<JournalScreen> {
             AppSpacing.lg,
             0,
           ),
-          child: widget.entries.isEmpty
+          child: entries.isEmpty
               ? Center(
                   child: Column(
                     mainAxisSize: MainAxisSize.min,
@@ -65,11 +84,11 @@ class _JournalScreenState extends State<JournalScreen> {
                         style: theme.textTheme.displayMedium,
                       ),
                       const SizedBox(height: AppSpacing.md),
-                    Text(
-                      'Your past gratitudes will collect here like pressed petals and little leaves.',
-                      textAlign: TextAlign.center,
-                      style: theme.textTheme.bodyLarge,
-                    ),
+                      Text(
+                        'Your notes for this $activeLifeLower will collect here over time.',
+                        textAlign: TextAlign.center,
+                        style: theme.textTheme.bodyLarge,
+                      ),
                     ],
                   ),
                 )
@@ -87,14 +106,125 @@ class _JournalScreenState extends State<JournalScreen> {
                     ),
                     const SizedBox(height: AppSpacing.xs),
                     Text(
-                      'A quiet place for everything you have planted so far.',
+                      'A quiet place for the $activeLifeLower you are tending right now.',
                       style: theme.textTheme.bodyLarge,
                     ),
                     const SizedBox(height: AppSpacing.sm),
+                    if (widget.gardenState.gardenLifeCount > 1) ...<Widget>[
+                      SizedBox(
+                        height: 38,
+                        child: ListView.separated(
+                          scrollDirection: Axis.horizontal,
+                          itemCount: gardenLives.length,
+                          separatorBuilder: (_, __) =>
+                              const SizedBox(width: AppSpacing.xs),
+                          itemBuilder: (BuildContext context, int index) {
+                            final life = gardenLives[index];
+                            final isSelected =
+                                life.id == widget.gardenState.activeLifeId;
+
+                            return ChoiceChip(
+                              label: Text(life.type.label),
+                              selected: isSelected,
+                              onSelected: (_) => widget.onFocusLife(life.id),
+                              labelStyle: theme.textTheme.bodyMedium?.copyWith(
+                                color: isSelected
+                                    ? AppColors.paper
+                                    : AppColors.deepLeaf,
+                                fontFamily:
+                                    GoogleFonts.cormorantGaramond().fontFamily,
+                              ),
+                              selectedColor: AppColors.deepLeaf,
+                              backgroundColor: AppColors.cream,
+                              shape: RoundedRectangleBorder(
+                                borderRadius: BorderRadius.circular(20),
+                                side: BorderSide(
+                                  color: AppColors.deepLeaf
+                                      .withValues(alpha: 0.12),
+                                ),
+                              ),
+                              showCheckmark: false,
+                              visualDensity: VisualDensity.compact,
+                            );
+                          },
+                        ),
+                      ),
+                      const SizedBox(height: AppSpacing.sm),
+                    ],
                     Text(
-                      '${widget.entries.length} gratitude${widget.entries.length == 1 ? '' : 's'} across ${groupedEntries.length} day${groupedEntries.length == 1 ? '' : 's'}',
+                      activeLifeLabel,
+                      style: theme.textTheme.headlineSmall?.copyWith(
+                        fontFamily: GoogleFonts.cormorantGaramond().fontFamily,
+                        fontStyle: FontStyle.italic,
+                        color: AppColors.deepLeaf,
+                      ),
+                    ),
+                    const SizedBox(height: AppSpacing.xs),
+                    Text(
+                      '${entries.length} gratitude${entries.length == 1 ? '' : 's'} across ${groupedEntries.length} day${groupedEntries.length == 1 ? '' : 's'}',
                       style: theme.textTheme.bodyMedium,
                     ),
+                    if (isCollectionComplete) ...<Widget>[
+                      const SizedBox(height: AppSpacing.sm),
+                      Text(
+                        world == WorldType.water
+                            ? 'Your first ocean collection is complete for now.'
+                            : 'Your first garden collection is complete for now.',
+                        style: theme.textTheme.bodyMedium?.copyWith(
+                          fontFamily:
+                              GoogleFonts.cormorantGaramond().fontFamily,
+                          fontStyle: FontStyle.italic,
+                          color: AppColors.deepLeaf.withValues(alpha: 0.72),
+                        ),
+                      ),
+                    ],
+                    const SizedBox(height: AppSpacing.lg),
+                    SizedBox(
+                      width: double.infinity,
+                      child: FilledButton(
+                        style: FilledButton.styleFrom(
+                          backgroundColor: AppColors.cream,
+                          foregroundColor: AppColors.deepLeaf,
+                          elevation: 0,
+                          padding: const EdgeInsets.symmetric(vertical: 16),
+                          shape: RoundedRectangleBorder(
+                            borderRadius: BorderRadius.circular(24),
+                            side: BorderSide(
+                              color: AppColors.deepLeaf.withValues(alpha: 0.12),
+                            ),
+                          ),
+                        ),
+                        onPressed: () {
+                          Navigator.of(context).push(
+                            MaterialPageRoute<void>(
+                              builder: (_) => WorldSceneScreen(
+                                gardenState: widget.gardenState,
+                                currentDateTime: widget.currentDateTime,
+                                onFocusLife: widget.onFocusLife,
+                              ),
+                            ),
+                          );
+                        },
+                        child: Text(
+                          world == WorldType.water
+                              ? 'View my ocean'
+                              : 'View my garden',
+                          style: theme.textTheme.titleLarge?.copyWith(
+                            fontFamily:
+                                GoogleFonts.cormorantGaramond().fontFamily,
+                            fontWeight: FontWeight.w600,
+                            color: AppColors.deepLeaf,
+                          ),
+                        ),
+                      ),
+                    ),
+                    if (canUnlockWorld) ...<Widget>[
+                      const SizedBox(height: AppSpacing.md),
+                      _JournalUnlockCard(
+                        world: world,
+                        onUnlockWorld: widget.onUnlockWorld,
+                      ),
+                    ],
                     const SizedBox(height: AppSpacing.lg),
                     _JournalViewToggle(
                       viewMode: _viewMode,
@@ -107,7 +237,7 @@ class _JournalScreenState extends State<JournalScreen> {
                     if (_viewMode == _JournalViewMode.calendar) ...<Widget>[
                       const SizedBox(height: AppSpacing.lg),
                       _RhythmStrip(
-                        entries: widget.entries,
+                        entries: entries,
                         currentDateTime: widget.currentDateTime,
                       ),
                     ],
@@ -126,9 +256,13 @@ class _JournalScreenState extends State<JournalScreen> {
                                 crossAxisAlignment: CrossAxisAlignment.start,
                                 children: <Widget>[
                                   Text(
-                                    _formatDate(dayGroup.date, widget.currentDateTime),
-                                    style: theme.textTheme.headlineSmall?.copyWith(
-                                      fontFamily: GoogleFonts.cormorantGaramond().fontFamily,
+                                    _formatDate(
+                                        dayGroup.date, widget.currentDateTime),
+                                    style:
+                                        theme.textTheme.headlineSmall?.copyWith(
+                                      fontFamily:
+                                          GoogleFonts.cormorantGaramond()
+                                              .fontFamily,
                                       fontStyle: FontStyle.italic,
                                       color: AppColors.deepLeaf,
                                     ),
@@ -138,7 +272,8 @@ class _JournalScreenState extends State<JournalScreen> {
                                       itemIndex < dayGroup.entries.length;
                                       itemIndex++) ...<Widget>[
                                     Row(
-                                      crossAxisAlignment: CrossAxisAlignment.start,
+                                      crossAxisAlignment:
+                                          CrossAxisAlignment.start,
                                       children: <Widget>[
                                         Padding(
                                           padding: const EdgeInsets.only(
@@ -162,7 +297,8 @@ class _JournalScreenState extends State<JournalScreen> {
                                         ),
                                       ],
                                     ),
-                                    if (itemIndex != dayGroup.entries.length - 1)
+                                    if (itemIndex !=
+                                        dayGroup.entries.length - 1)
                                       const SizedBox(height: AppSpacing.sm),
                                   ],
                                 ],
@@ -180,7 +316,8 @@ class _JournalScreenState extends State<JournalScreen> {
   }
 
   List<_JournalDayGroup> _groupEntriesByDay(List<JournalEntry> sourceEntries) {
-    final Map<String, List<JournalEntry>> grouped = <String, List<JournalEntry>>{};
+    final Map<String, List<JournalEntry>> grouped =
+        <String, List<JournalEntry>>{};
 
     for (final entry in sourceEntries) {
       final date = DateTime(
@@ -193,8 +330,7 @@ class _JournalScreenState extends State<JournalScreen> {
     }
 
     return grouped.entries.map((MapEntry<String, List<JournalEntry>> item) {
-      final dayEntries = <JournalEntry>[...item.value]
-        ..sort(
+      final dayEntries = <JournalEntry>[...item.value]..sort(
           (JournalEntry left, JournalEntry right) =>
               left.createdAt.compareTo(right.createdAt),
         );
@@ -250,6 +386,82 @@ class _JournalScreenState extends State<JournalScreen> {
     ];
 
     return '${months[date.month - 1]} ${date.day}, ${date.year}';
+  }
+}
+
+class _JournalUnlockCard extends StatelessWidget {
+  const _JournalUnlockCard({
+    required this.world,
+    required this.onUnlockWorld,
+  });
+
+  final WorldType world;
+  final VoidCallback onUnlockWorld;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+
+    return Container(
+      width: double.infinity,
+      padding: const EdgeInsets.all(AppSpacing.md),
+      decoration: BoxDecoration(
+        color: AppColors.paper,
+        borderRadius: BorderRadius.circular(28),
+        border: Border.all(
+          color: AppColors.deepLeaf.withValues(alpha: 0.08),
+        ),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: <Widget>[
+          Text(
+            world == WorldType.water
+                ? 'Your ocean can open here.'
+                : 'Your garden can open here.',
+            style: theme.textTheme.titleLarge?.copyWith(
+              fontFamily: GoogleFonts.cormorantGaramond().fontFamily,
+              color: AppColors.deepLeaf,
+            ),
+          ),
+          const SizedBox(height: AppSpacing.xs),
+          Text(
+            world == WorldType.water
+                ? 'You can keep tending this one swimmer for free, or unlock your ocean and begin growing something new beside it.'
+                : 'You can keep tending this one bloom for free, or unlock your garden and begin growing something new beside it.',
+            style: theme.textTheme.bodyMedium,
+          ),
+          const SizedBox(height: AppSpacing.sm),
+          Text(
+            'Founding unlock: £9.99',
+            style: theme.textTheme.bodyMedium?.copyWith(
+              fontFamily: GoogleFonts.cormorantGaramond().fontFamily,
+              fontStyle: FontStyle.italic,
+              color: AppColors.deepLeaf.withValues(alpha: 0.72),
+            ),
+          ),
+          const SizedBox(height: AppSpacing.sm),
+          Align(
+            alignment: Alignment.centerLeft,
+            child: TextButton(
+              onPressed: onUnlockWorld,
+              style: TextButton.styleFrom(
+                foregroundColor: AppColors.deepLeaf,
+                padding: EdgeInsets.zero,
+              ),
+              child: Text(
+                world.unlockLabel,
+                style: theme.textTheme.titleMedium?.copyWith(
+                  fontFamily: GoogleFonts.cormorantGaramond().fontFamily,
+                  fontStyle: FontStyle.italic,
+                  color: AppColors.deepLeaf,
+                ),
+              ),
+            ),
+          ),
+        ],
+      ),
+    );
   }
 }
 
@@ -526,11 +738,11 @@ class _RhythmDay extends StatelessWidget {
           Text(
             '${day.day}',
             style: theme.textTheme.bodyMedium?.copyWith(
-                  fontWeight: isToday ? FontWeight.w800 : FontWeight.w700,
-                  color: isToday
-                      ? AppColors.deepLeaf
-                      : AppColors.ink.withValues(alpha: 0.76),
-                ),
+              fontWeight: isToday ? FontWeight.w800 : FontWeight.w700,
+              color: isToday
+                  ? AppColors.deepLeaf
+                  : AppColors.ink.withValues(alpha: 0.76),
+            ),
           ),
         ],
       ),

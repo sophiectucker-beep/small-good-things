@@ -1,7 +1,7 @@
-import 'plant_type.dart';
+import 'life_type.dart';
 
-class PlantInstance {
-  const PlantInstance({
+class LifeInstance {
+  const LifeInstance({
     required this.id,
     required this.type,
     required this.plantedAt,
@@ -9,17 +9,17 @@ class PlantInstance {
   });
 
   final String id;
-  final PlantType type;
+  final LifeType type;
   final DateTime plantedAt;
   final int positionIndex;
 
-  PlantInstance copyWith({
+  LifeInstance copyWith({
     String? id,
-    PlantType? type,
+    LifeType? type,
     DateTime? plantedAt,
     int? positionIndex,
   }) {
-    return PlantInstance(
+    return LifeInstance(
       id: id ?? this.id,
       type: type ?? this.type,
       plantedAt: plantedAt ?? this.plantedAt,
@@ -36,10 +36,10 @@ class PlantInstance {
     };
   }
 
-  factory PlantInstance.fromJson(Map<String, dynamic> json) {
-    return PlantInstance(
+  factory LifeInstance.fromJson(Map<String, dynamic> json) {
+    return LifeInstance(
       id: json['id'] as String,
-      type: PlantType.values.byName(json['type'] as String),
+      type: LifeType.values.byName(json['type'] as String),
       plantedAt: DateTime.parse(json['plantedAt'] as String),
       positionIndex: json['positionIndex'] as int? ?? 0,
     );

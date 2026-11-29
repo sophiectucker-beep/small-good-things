@@ -5,8 +5,9 @@ import 'package:shared_preferences/shared_preferences.dart';
 import '../models/app_settings.dart';
 import '../models/garden_state.dart';
 import '../models/journal_entry.dart';
-import '../models/plant_instance.dart';
-import '../models/plant_type.dart';
+import '../models/life_instance.dart';
+import '../models/life_type.dart';
+import '../models/world_type.dart';
 
 class GardenStorage {
   GardenStorage._();
@@ -26,22 +27,22 @@ class GardenStorage {
       return _decodeGardenState(stateJson);
     }
 
-    final selectedPlantValue = await _prefs.getString(_selectedPlantKey);
+    final legacySelectedLifeValue = await _prefs.getString(_selectedPlantKey);
     final entriesJson = await _prefs.getString(_journalEntriesKey);
-    final selectedPlant = _plantTypeFromValue(selectedPlantValue);
+    final selectedLifeType = _lifeTypeFromLegacyValue(legacySelectedLifeValue);
     final journalEntries = _decodeEntries(entriesJson);
 
-    if (selectedPlant == null) {
+    if (selectedLifeType == null) {
       return GardenState(
-        plants: const <PlantInstance>[],
-        activePlantId: null,
+        lives: const <LifeInstance>[],
+        activeLifeId: null,
         journalEntries: journalEntries,
       );
     }
 
-    final firstPlant = PlantInstance(
-      id: 'plant-legacy-0',
-      type: selectedPlant,
+    final firstPlant = LifeInstance(
+      id: 'life-legacy-0',
+      type: selectedLifeType,
       plantedAt: journalEntries.isEmpty
           ? DateTime.now()
           : journalEntries.last.createdAt,
@@ -49,20 +50,22 @@ class GardenStorage {
     );
 
     return GardenState(
-      plants: <PlantInstance>[firstPlant],
-      activePlantId: firstPlant.id,
+      lives: <LifeInstance>[firstPlant],
+      activeLifeId: firstPlant.id,
+      preferredWorld: firstPlant.type.worldType,
       journalEntries: journalEntries
-          .map((JournalEntry entry) => entry.copyWith(plantId: firstPlant.id))
+          .map((JournalEntry entry) => entry.copyWith(lifeId: firstPlant.id))
           .toList(growable: false),
     );
   }
 
   static Future<void> save(GardenState state) async {
     final encodedState = jsonEncode(<String, dynamic>{
-      'plants': state.plants
-          .map((PlantInstance plant) => plant.toJson())
+      'lives': state.lives
+          .map((LifeInstance life) => life.toJson())
           .toList(growable: false),
-      'activePlantId': state.activePlantId,
+      'activeLifeId': state.activeLifeId,
+      'preferredWorld': state.preferredWorld?.name,
       'journalEntries': state.journalEntries
           .map((JournalEntry entry) => entry.toJson())
           .toList(growable: false),
@@ -94,14 +97,14 @@ class GardenStorage {
     await _prefs.setInt(_reminderMinuteKey, settings.reminderMinute);
   }
 
-  static PlantType? _plantTypeFromValue(String? value) {
+  static LifeType? _lifeTypeFromLegacyValue(String? value) {
     if (value == null) {
       return null;
     }
 
-    for (final plantType in PlantType.values) {
-      if (plantType.name == value) {
-        return plantType;
+    for (final lifeType in LifeType.values) {
+      if (lifeType.name == value) {
+        return lifeType;
       }
     }
 
@@ -128,10 +131,13 @@ class GardenStorage {
 
   static GardenState _decodeGardenState(String rawJson) {
     final decoded = jsonDecode(rawJson) as Map<String, dynamic>;
-    final plants = (decoded['plants'] as List<dynamic>? ?? <dynamic>[])
+    final livesRaw = decoded['lives'] as List<dynamic>? ??
+        decoded['plants'] as List<dynamic>? ??
+        <dynamic>[];
+    final lives = livesRaw
         .map(
           (dynamic item) =>
-              PlantInstance.fromJson(item as Map<String, dynamic>),
+              LifeInstance.fromJson(item as Map<String, dynamic>),
         )
         .toList(growable: false);
     final entries = (decoded['journalEntries'] as List<dynamic>? ?? <dynamic>[])
@@ -146,12 +152,28 @@ class GardenStorage {
       );
 
     return GardenState(
-      plants: plants,
-      activePlantId: decoded['activePlantId'] as String?,
+      lives: lives,
+      activeLifeId:
+          decoded['activeLifeId'] as String? ?? decoded['activePlantId'] as String?,
+      preferredWorld: _worldTypeFromValue(decoded['preferredWorld'] as String?),
       journalEntries: entries,
       isPremiumUnlocked: decoded['isPremiumUnlocked'] as bool? ?? false,
       hasSeenFirstBloomPrompt:
           decoded['hasSeenFirstBloomPrompt'] as bool? ?? false,
     );
+  }
+
+  static WorldType? _worldTypeFromValue(String? value) {
+    if (value == null) {
+      return null;
+    }
+
+    for (final worldType in WorldType.values) {
+      if (worldType.name == value) {
+        return worldType;
+      }
+    }
+
+    return null;
   }
 }

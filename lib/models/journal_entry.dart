@@ -3,20 +3,21 @@ class JournalEntry {
     required this.id,
     required this.text,
     required this.createdAt,
-    this.plantId,
+    this.lifeId,
   });
 
   final String id;
   final String text;
   final DateTime createdAt;
-  final String? plantId;
+  final String? lifeId;
 
   Map<String, dynamic> toJson() {
     return <String, dynamic>{
       'id': id,
       'text': text,
       'createdAt': createdAt.toIso8601String(),
-      'plantId': plantId,
+      'lifeId': lifeId,
+      'plantId': lifeId,
     };
   }
 
@@ -25,7 +26,7 @@ class JournalEntry {
       id: json['id'] as String,
       text: json['text'] as String,
       createdAt: DateTime.parse(json['createdAt'] as String),
-      plantId: json['plantId'] as String?,
+      lifeId: json['lifeId'] as String? ?? json['plantId'] as String?,
     );
   }
 
@@ -33,14 +34,14 @@ class JournalEntry {
     String? id,
     String? text,
     DateTime? createdAt,
-    String? plantId,
-    bool clearPlantId = false,
+    String? lifeId,
+    bool clearLifeId = false,
   }) {
     return JournalEntry(
       id: id ?? this.id,
       text: text ?? this.text,
       createdAt: createdAt ?? this.createdAt,
-      plantId: clearPlantId ? null : (plantId ?? this.plantId),
+      lifeId: clearLifeId ? null : (lifeId ?? this.lifeId),
     );
   }
 }

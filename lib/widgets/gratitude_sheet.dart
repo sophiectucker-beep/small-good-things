@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
 
+import '../models/world_type.dart';
 import '../theme/app_tokens.dart';
 
 class GratitudeSheet extends StatefulWidget {
@@ -9,11 +10,13 @@ class GratitudeSheet extends StatefulWidget {
     required this.canAddMore,
     required this.remaining,
     required this.onSubmit,
+    required this.worldType,
   });
 
   final bool canAddMore;
   final int remaining;
   final ValueChanged<String> onSubmit;
+  final WorldType worldType;
 
   @override
   State<GratitudeSheet> createState() => _GratitudeSheetState();
@@ -67,7 +70,7 @@ class _GratitudeSheetState extends State<GratitudeSheet> {
           ),
           const SizedBox(height: AppSpacing.xs),
           Text(
-            widget.canAddMore ? 'Plant today\'s gratitude' : 'You have reached today\'s limit',
+            widget.canAddMore ? 'Add today\'s gratitude' : 'You have reached today\'s limit',
             style: theme.textTheme.headlineMedium?.copyWith(
               fontFamily: GoogleFonts.cormorantGaramond().fontFamily,
               fontStyle: FontStyle.italic,
@@ -87,7 +90,7 @@ class _GratitudeSheetState extends State<GratitudeSheet> {
               children: <Widget>[
                 Text(
                   widget.canAddMore
-                      ? '${widget.remaining} seed${widget.remaining == 1 ? '' : 's'} left to plant today'
+                      ? '${widget.remaining} little note${widget.remaining == 1 ? '' : 's'} left today'
                       : 'Three little notes is the maximum for one day',
                   style: theme.textTheme.titleMedium?.copyWith(
                     color: AppColors.deepLeaf,
@@ -96,8 +99,12 @@ class _GratitudeSheetState extends State<GratitudeSheet> {
                 const SizedBox(height: AppSpacing.xs),
                 Text(
                   widget.canAddMore
-                      ? 'One gratitude keeps your plant cared for. Three gives it a soft glowing aura.'
-                      : 'Come back tomorrow to keep your flower or tree thriving.',
+                      ? widget.worldType == WorldType.water
+                          ? 'One gratitude keeps your little ocean life cared for. Three gives it a soft glowing aura.'
+                          : 'One gratitude keeps your little garden life cared for. Three gives it a soft glowing aura.'
+                      : widget.worldType == WorldType.water
+                          ? 'Come back tomorrow to keep your little ocean life thriving.'
+                          : 'Come back tomorrow to keep your garden gently thriving.',
                   style: theme.textTheme.bodyLarge,
                 ),
               ],
@@ -151,7 +158,7 @@ class _GratitudeSheetState extends State<GratitudeSheet> {
                   widget.onSubmit(_controller.text);
                   Navigator.of(context).pop();
                 },
-                child: const Text('Plant it'),
+                child: const Text('Keep it'),
               ),
             ),
           ] else ...<Widget>[

@@ -35,7 +35,7 @@ class ThreeSeedsWordmark extends StatelessWidget {
           mainAxisSize: MainAxisSize.min,
           children: <Widget>[
             Text(
-              'THREE SEEDS',
+              'DAILY GRATITUDE',
               style: Theme.of(context).textTheme.labelMedium?.copyWith(
                     color: AppColors.deepLeaf.withValues(alpha: 0.72),
                     letterSpacing: 0.8,

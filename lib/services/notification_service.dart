@@ -71,13 +71,13 @@ class NotificationService {
     await _plugin.zonedSchedule(
       id: _dailyReminderId,
       title: 'A little gratitude check-in',
-      body: 'Your flower or tree is ready for a gentle moment of care.',
+      body: 'Something small and good is ready for a gentle moment of care.',
       scheduledDate: _nextReminderTime(settings),
       notificationDetails: const NotificationDetails(
         android: AndroidNotificationDetails(
           'daily_gratitude_reminder',
           'Daily gratitude reminders',
-          channelDescription: 'Gentle daily reminders to tend your gratitude garden.',
+          channelDescription: 'Gentle daily reminders to tend something small and good.',
           importance: Importance.defaultImportance,
           priority: Priority.defaultPriority,
         ),
